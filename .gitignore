@@ -1,0 +1,4 @@
+# Local Compose environment overrides. Copy .env.example to .env.
+.env
+# docker-compose.override.yml
+webapp_password

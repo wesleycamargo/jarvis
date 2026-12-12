@@ -1,0 +1,56 @@
+name: jarvis
+
+services:
+  assistant:
+    # Build a project-local image on top of the public, prebuilt GHCR base.
+    build:
+      context: .
+      dockerfile: Dockerfile
+    init: true
+    working_dir: /workspaces/jarvis
+    # Reuse Docker's built-in bridge so Compose needs no per-project subnet.
+    network_mode: bridge
+    # Local fallback does not reserve a fixed host port. LAN access requires
+    # a private host IP and the native Webapp password setup.
+    ports:
+      - "${HERMES_WEBAPP_PUBLISH_IP:-127.0.0.1}:${HERMES_WEBAPP_PUBLISH_PORT:-0}:9120/tcp"
+    secrets:
+      - webapp_password
+    environment:
+      HERMES_DEVBOX_WORKSPACE: /workspaces/jarvis
+      # Keep Hermes state and the mounted workspace writable; credential guards remain.
+      HERMES_WRITE_SAFE_ROOT: "${HERMES_WRITE_SAFE_ROOT:-/home/hermes/.hermes:/workspaces}"
+      # Let the Dockerfile command configure the Webapp before starting Hermes.
+      HERMES_AUTOSTART_SERVICES: "0"
+      WES_HERMES_AUTOSTART_SERVICES: "${HERMES_AUTOSTART_SERVICES:-1}"
+      HERMES_AUTOSTART_DASHBOARD: "${HERMES_AUTOSTART_DASHBOARD:-0}"
+      # Optional bootstrap defaults; blank means no requested value.
+      HERMES_MODEL_PROVIDER: "${HERMES_MODEL_PROVIDER:-}"
+      HERMES_DEFAULT_MODEL: "${HERMES_DEFAULT_MODEL:-}"
+      HERMES_MODEL_BASE_URL: "${HERMES_MODEL_BASE_URL:-}"
+      HERMES_TERMINAL_CWD: "${HERMES_TERMINAL_CWD:-}"
+      HERMES_TERMINAL_BACKEND: "${HERMES_TERMINAL_BACKEND:-}"
+      HERMES_TERMINAL_TIMEOUT: "${HERMES_TERMINAL_TIMEOUT:-}"
+      HERMES_WEBAPP_ENABLED: "${HERMES_WEBAPP_ENABLED:-}"
+      HERMES_WEBAPP_HOST: "${HERMES_WEBAPP_HOST:-}"
+      HERMES_WEBAPP_PORT: "${HERMES_WEBAPP_PORT:-}"
+      # HERMES_SKILLS_TAPS: "${HERMES_SKILLS_TAPS:-wesleycamargo/skills,mattpocock/skills}"
+      # HERMES_SKILLS_INSTALL: "${HERMES_SKILLS_INSTALL-wesleycamargo/skills/sdlc-create-intent,wesleycamargo/skills/sdlc-create-spec,wesleycamargo/skills/sdlc-create-plan,wesleycamargo/skills/sdlc-execute-plan,wesleycamargo/skills/sdlc-validate-implementation,wesleycamargo/skills/write-for-me,mattpocock/skills/skills/engineering/wayfinder,mattpocock/skills/skills/engineering/code-review,mattpocock/skills/skills/engineering/codebase-design,mattpocock/skills/skills/engineering/diagnosing-bugs,mattpocock/skills/skills/engineering/grill-with-docs,mattpocock/skills/skills/engineering/improve-codebase-architecture,mattpocock/skills/skills/engineering/prototype,mattpocock/skills/skills/engineering/research,mattpocock/skills/skills/engineering/wizard,mattpocock/skills/skills/productivity/handoff,mattpocock/skills/skills/productivity/wait-what,mattpocock/skills/skills/productivity/teach}"
+    volumes:
+      - .:/workspaces/jarvis
+      # Docker creates the named volumes on demand and initializes them from
+      # the image. Settings, history, and credentials stay per project.
+      - claude-data:/home/hermes/.claude
+      - codex-data:/home/hermes/.codex
+      # Persist Hermes configuration, sessions, plugins and dependency state.
+      # Source code and the prepared runtime remain in the image at /opt/hermes.
+      - hermes-data:/home/hermes/.hermes
+
+secrets:
+  webapp_password:
+    file: ./webapp_password
+
+volumes:
+  claude-data:
+  codex-data:
+  hermes-data:

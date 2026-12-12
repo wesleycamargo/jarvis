@@ -1,0 +1,11 @@
+# services:
+#   assistant:
+#     volumes:
+#       - type: bind
+#         source: "${HOME}/repos"
+#         target: /workspaces/repos
+#         read_only: false
+#         bind:
+#           create_host_path: false
+
+
