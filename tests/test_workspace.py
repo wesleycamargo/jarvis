@@ -65,3 +65,18 @@ class WorkspaceTests(unittest.TestCase):
             self.assertEqual(Path(item['source']), Path.home() / name)
             self.assertEqual(item.get('read_only', False), read_only)
             self.assertFalse((item.get('bind') or {}).get('create_host_path', False))
+
+    def test_default_identity(self):
+        target = '/home/hermes/.hermes/SOUL.md'
+        source = ROOT / 'SOUL.md'
+        for files in ((), (EXAMPLE,)):
+            by_target = mounts(assistant(*files))
+            self.assertIn(target, by_target)
+            item = by_target[target]
+            self.assertEqual(item['type'], 'bind')
+            self.assertEqual(Path(item['source']), source)
+            self.assertTrue(item.get('read_only', False))
+            self.assertFalse((item.get('bind') or {}).get('create_host_path', False))
+        self.assertTrue(source.is_file())
+        self.assertIn('Encourage curiosity without turning every idea into a project.',
+                      source.read_text(encoding='utf-8'))

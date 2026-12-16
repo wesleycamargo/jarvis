@@ -44,6 +44,12 @@ services:
       # Persist Hermes configuration, sessions, plugins and dependency state.
       # Source code and the prepared runtime remain in the image at /opt/hermes.
       - hermes-data:/home/hermes/.hermes
+      - type: bind
+        source: ./SOUL.md
+        target: /home/hermes/.hermes/SOUL.md
+        read_only: true
+        bind:
+          create_host_path: false
 
 secrets:
   webapp_password:
