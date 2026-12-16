@@ -49,3 +49,19 @@ class WorkspaceTests(unittest.TestCase):
             volume = by_target[f'/home/hermes/.{name}']
             self.assertEqual(volume['type'], 'volume')
             self.assertEqual(volume['source'], f'{name}-data')
+
+    def test_optional_workspace_mounts(self):
+        self.assertTrue((ROOT / EXAMPLE).is_file(), 'missing override example')
+        base = mounts(assistant())
+        combined = mounts(assistant(EXAMPLE))
+        expected = {'repos': True, 'docs': True, 'notes': True, 'shared': False}
+        self.assertEqual(set(combined) - set(base),
+                         {f'/workspaces/{name}' for name in expected})
+        for target, item in base.items():
+            self.assertEqual(combined[target], item)
+        for name, read_only in expected.items():
+            item = combined[f'/workspaces/{name}']
+            self.assertEqual(item['type'], 'bind')
+            self.assertEqual(Path(item['source']), Path.home() / name)
+            self.assertEqual(item.get('read_only', False), read_only)
+            self.assertFalse((item.get('bind') or {}).get('create_host_path', False))
