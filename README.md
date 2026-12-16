@@ -4,7 +4,7 @@ Jarvis runs Hermes Agent and its browser interface in a single Docker Compose se
 
 ## Quick start
 
-You need a running Docker engine with the `docker compose` plugin and access to GitHub Container Registry. Run these commands from the repository root on the Docker host. They use `-f docker-compose.yml` to mount only this checkout, without the optional [extra repositories](#mount-other-repositories).
+You need a running Docker engine with the `docker compose` plugin and access to GitHub Container Registry. Run these commands from the repository root on the Docker host. The commands below use only the base file. A fresh local terminal defaults to `/workspaces`; the Jarvis checkout remains at `/workspaces/jarvis`. See [Optional host folders](#optional-host-folders) before granting additional access.
 
 1. If you don't already have a `.env` file, copy the example:
 
@@ -55,15 +55,37 @@ Edit `.env` on the host, then recreate the container. See [.env.example](.env.ex
 | `HERMES_AUTOSTART_SERVICES` | Set `0` for a shell without the gateway or Webapp. Compose still requires the password file. |
 | `HERMES_MODEL_PROVIDER`, `HERMES_DEFAULT_MODEL` | Initial model preferences. Saved Hermes settings take precedence. These values don't authenticate you. |
 
-## Mount other repositories
+## Optional host folders
 
-Review [docker-compose.override.yml](docker-compose.override.yml) before enabling it. When the bind mount is active, `${HOME}/repos` must already exist on the host. Hermes gets **write access** to that directory at `/workspaces/repos`.
+No extra folders are required. Review [the example](docker-compose.override.example.yml) in the shell that runs Docker Compose. If you already have `docker-compose.override.yml`, edit it in place. Otherwise copy only the desired blocks to that local, Git-ignored file, retaining `services.assistant.volumes` nesting. Never overwrite a working override. Do not use bare `docker compose up` until you have reviewed any automatically discovered override.
 
-To include the override, use both files in this order for startup and subsequent Compose commands:
+| Container path | Intended use | Access in the example |
+| --- | --- | --- |
+| `/workspaces/repos` | Source checkouts | Read-only |
+| `/workspaces/docs` | Reference documents | Read-only |
+| `/workspaces/notes` | Notes | Read-only |
+| `/workspaces/shared` | Drafts and file exchange | Read/write |
+
+Sources must exist on the Docker host. In WSL, `${HOME}` is the launching Linux user's home, not necessarily the Windows profile. Use a host path such as `/mnt/c/repos` or `/srv/repos` only if it exists there. Keep the container paths stable. Omit folders you do not want the assistant to read. Read-only protects files from edits, not disclosure. The commented child mount shows how to grant write access to just one checkout.
+
+Use the same `-f` selection for validation, startup and later maintenance. The base-only quick start bypasses the override. With an approved local override:
 
 ```sh
+docker compose -f docker-compose.yml -f docker-compose.override.yml config --quiet
 docker compose -f docker-compose.yml -f docker-compose.override.yml up -d --build assistant
 ```
+
+## Identity and upgrades
+
+`SOUL.md` in this repository supplies the default profile's identity through a read-only file mount. It hides, but does not replace, an existing identity in `hermes-data`. Review local customizations before enabling it. Edit the repository source, not the mounted profile path. Recreate the service after changing the bind or replacing the source file and start a fresh conversation.
+
+Before updating an older checkout, save any tracked local override outside the repository. After updating, restore only the reviewed host mappings as an ignored `docker-compose.override.yml`. Keep the same Compose project and named volumes. Never delete volumes to apply these settings.
+
+The bootstrap does not overwrite a saved `terminal.cwd`. On an existing local installation, check `hermes config get terminal.cwd` as the `hermes` user. Only if you want to migrate it, use `hermes config set terminal.cwd /workspaces` after installing this version, then restart the gateway during a maintenance window and open a new chat. Explicit project sessions can start elsewhere.
+
+## Offline configuration checks
+
+Run `python3 -B -m unittest discover -s tests -v` with Docker Compose v2 installed. These checks render configuration without starting services or authenticating.
 
 ## Troubleshooting
 
