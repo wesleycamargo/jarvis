@@ -1,0 +1,38 @@
+# Select only existing folders you intend to expose. Do not mount all of HOME.
+# Edit the sources for your Docker host. Keep the targets stable.
+services:
+  assistant:
+    volumes:
+      - type: bind
+        source: "${HOME:?Set HOME}/repos"
+        target: /workspaces/repos
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${HOME:?Set HOME}/docs"
+        target: /workspaces/docs
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${HOME:?Set HOME}/notes"
+        target: /workspaces/notes
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${HOME:?Set HOME}/shared"
+        target: /workspaces/shared
+        read_only: false
+        bind:
+          create_host_path: false
+
+      # Optional: grant writes to one project under the read-only repos mount.
+      # Replace 'my-project' in both paths before uncommenting this block.
+      # - type: bind
+      #   source: "${HOME:?Set HOME}/repos/my-project"
+      #   target: /workspaces/repos/my-project
+      #   read_only: false
+      #   bind:
+      #     create_host_path: false
